@@ -1,7 +1,10 @@
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 import json
+
+
+Role = Literal["user", "assistant", "system"]
 
 
 def load_history(history_path: Path) -> list[dict[str, Any]]:
@@ -25,19 +28,22 @@ def load_history(history_path: Path) -> list[dict[str, Any]]:
     return data
 
 
-def save_user_message(history_path: Path, message: str) -> dict[str, Any]:
-    """保存一条用户消息到 JSON 历史文件。"""
-    clean_message = message.strip()
+def save_message(history_path: Path, role: Role, content: str) -> dict[str, Any]:
+    """保存一条对话消息到 JSON 历史文件。"""
+    if role not in {"user", "assistant", "system"}:
+        raise ValueError("role 只能是 user、assistant 或 system。")
 
-    if not clean_message:
+    clean_content = content.strip()
+
+    if not clean_content:
         raise ValueError("输入内容不能为空。")
 
     history_path.parent.mkdir(parents=True, exist_ok=True)
     history = load_history(history_path)
 
     record: dict[str, Any] = {
-        "role": "user",
-        "content": clean_message,
+        "role": role,
+        "content": clean_content,
         "created_at": datetime.now().isoformat(timespec="seconds"),
     }
 
@@ -49,3 +55,8 @@ def save_user_message(history_path: Path, message: str) -> dict[str, Any]:
     )
 
     return record
+
+
+def save_user_message(history_path: Path, message: str) -> dict[str, Any]:
+    """保存一条用户消息到 JSON 历史文件。"""
+    return save_message(history_path, "user", message)

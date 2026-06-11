@@ -7,6 +7,7 @@ from xml.sax.saxutils import escape
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
+from reportlab.lib import colors
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.cidfonts import UnicodeCIDFont
 from reportlab.platypus import Paragraph, Preformatted, SimpleDocTemplate, Spacer
@@ -20,6 +21,7 @@ def register_fonts() -> None:
 def build_styles() -> dict[str, ParagraphStyle]:
     """创建导出 PDF 所需的样式。"""
     styles = getSampleStyleSheet()
+    text_color = colors.white
 
     body = ParagraphStyle(
         "BodyCN",
@@ -28,6 +30,7 @@ def build_styles() -> dict[str, ParagraphStyle]:
         fontSize=11,
         leading=16,
         spaceAfter=6,
+        textColor=text_color,
     )
     heading1 = ParagraphStyle(
         "Heading1CN",
@@ -36,6 +39,7 @@ def build_styles() -> dict[str, ParagraphStyle]:
         fontSize=20,
         leading=24,
         spaceAfter=12,
+        textColor=text_color,
     )
     heading2 = ParagraphStyle(
         "Heading2CN",
@@ -44,6 +48,7 @@ def build_styles() -> dict[str, ParagraphStyle]:
         fontSize=15,
         leading=20,
         spaceAfter=10,
+        textColor=text_color,
     )
     heading3 = ParagraphStyle(
         "Heading3CN",
@@ -52,6 +57,7 @@ def build_styles() -> dict[str, ParagraphStyle]:
         fontSize=12,
         leading=16,
         spaceAfter=8,
+        textColor=text_color,
     )
     bullet = ParagraphStyle(
         "BulletCN",
@@ -66,6 +72,8 @@ def build_styles() -> dict[str, ParagraphStyle]:
         fontSize=9,
         leading=12,
         leftIndent=8,
+        textColor=text_color,
+        backColor=colors.HexColor("#111111"),
     )
 
     return {
@@ -76,6 +84,14 @@ def build_styles() -> dict[str, ParagraphStyle]:
         "bullet": bullet,
         "code": code,
     }
+
+
+def draw_page_background(canvas, doc) -> None:
+    """绘制黑色页面背景。"""
+    canvas.saveState()
+    canvas.setFillColor(colors.black)
+    canvas.rect(0, 0, doc.pagesize[0], doc.pagesize[1], fill=1, stroke=0)
+    canvas.restoreState()
 
 
 def flush_code_block(
@@ -161,7 +177,11 @@ def export_markdown_to_pdf(markdown_path: Path, output_path: Path | None = None)
         bottomMargin=16 * mm,
         title=markdown_path.stem,
     )
-    doc.build(story)
+    doc.build(
+        story,
+        onFirstPage=draw_page_background,
+        onLaterPages=draw_page_background,
+    )
     return target_path
 
 
